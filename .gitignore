@@ -1,5 +1,20 @@
-node_modules/ 
-dist/ 
-*.exe 
-*.zip 
+node_modules/
+dist/
+*.exe
+*.zip
 *.blockmap
+```[cite: 24]
+
+1. `.gitignore` 파일과 `README.md`(및 PDF 문서)를 프로젝트 폴더에 배치합니다[cite: 24, 27, 28, 29].
+2. `git status`로 `node_modules/`, `dist/`, `*.exe`, `*.zip`, `*.blockmap`이 추적 대상에 포함되지 않았는지 확인합니다[cite: 24].
+3. 커밋 및 푸시를 진행합니다.
+   ```bash
+   git init
+   git add .
+   git commit -m "Release v1.6.0"
+   git branch -M main
+   git remote add origin https://github.com/ggr0918/churchapp.git
+   git push -u origin main
+   ```[cite: 29]
+
+업로드 과정에서 특정 오류 메시지나 파일 구성 관련으로 추가로 확인하고 싶은 부분이 있으신가요?
