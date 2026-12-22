@@ -1,0 +1,38 @@
+name: Copy published installers
+on: push
+permissions:
+  contents: write
+jobs:
+  migrate:
+    if: github.repository == 'ggr0918/churchapp-distribution' && github.run_number == 1
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          set -euo pipefail
+          src=ggr0918/churchapp
+          dst=$GITHUB_REPOSITORY
+          gh api repos/$src/contents/README.md --jq .content | base64 -d > manual
+          sha=$(gh api repos/$dst/contents/README.md --jq .sha)
+          gh api -X PUT repos/$dst/contents/README.md -f sha="$sha" -f message="Publish user manual" -f content="$(base64 -w0 manual)" >/dev/null
+          for tag in v1.2.0 v1.3.0 v1.4.0 v1.6.0 1.6.1; do
+            gh api repos/$src/releases/tags/$tag > meta
+            jq -r .body meta > notes
+            mkdir "$tag"
+            gh release download "$tag" -R "$src" -D "$tag"
+            jq -r '.assets[] | [.digest[7:], .name] | join("  ")' meta > sums
+            (cd "$tag" && sha256sum -c ../sums)
+            for file in "$tag"/*; do
+              case "$file" in
+                *.exe|*.blockmap|*.yml) ;;
+                *.zip) unzip -Z1 "$file" > listing; grep -qi '\.exe$' listing; if grep -Eiq '\.(js|html|ts)$' listing; then exit 1; fi ;;
+                *) exit 1 ;;
+              esac
+            done
+            latest=false
+            if [[ $tag == 1.6.1 ]]; then latest=true; fi
+            gh release create "$tag" -R "$dst" --latest="$latest" -t "$(jq -r .name meta)" -F notes "$tag"/*
+            gh api repos/$dst/releases/tags/$tag --jq '.assets[].digest' | sort > remote
+            jq -r '.assets[].digest' meta | sort | diff - remote
+          done
